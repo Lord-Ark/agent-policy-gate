@@ -44,6 +44,7 @@ RULE_LIST_FIELDS = (
     "env_var_patterns",
 )
 EVENT_TEXT_FIELDS = ("timestamp", "actor", "tool_name", "action", "resource")
+METADATA_TEXT_FIELDS = ("command", "domain")
 
 
 class InputLoadError(ValueError):
@@ -228,6 +229,16 @@ def load_events(path: str) -> List[Event]:
                 path,
                 f"Trace event metadata at index {index} must be an object.",
             )
+        if isinstance(metadata, dict):
+            for field_name in METADATA_TEXT_FIELDS:
+                if field_name in metadata and metadata[field_name] is not None:
+                    if not isinstance(metadata[field_name], str):
+                        raise InputLoadError(
+                            "trace",
+                            path,
+                            f"Trace event metadata at index {index} field '{field_name}' "
+                            "must be a string.",
+                        )
     return [Event.from_dict(item) for item in items]
 
 
