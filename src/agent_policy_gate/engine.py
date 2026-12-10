@@ -45,6 +45,11 @@ RULE_LIST_FIELDS = (
 )
 EVENT_TEXT_FIELDS = ("timestamp", "actor", "tool_name", "action", "resource")
 METADATA_TEXT_FIELDS = ("command", "domain")
+METADATA_BOOLEAN_FIELDS = (
+    "requires_approval",
+    "writes_outside_workspace",
+    "accesses_secrets",
+)
 
 
 class InputLoadError(ValueError):
@@ -238,6 +243,15 @@ def load_events(path: str) -> List[Event]:
                             path,
                             f"Trace event metadata at index {index} field '{field_name}' "
                             "must be a string.",
+                        )
+            for field_name in METADATA_BOOLEAN_FIELDS:
+                if field_name in metadata and metadata[field_name] is not None:
+                    if not isinstance(metadata[field_name], bool):
+                        raise InputLoadError(
+                            "trace",
+                            path,
+                            f"Trace event metadata at index {index} field '{field_name}' "
+                            "must be a boolean.",
                         )
     return [Event.from_dict(item) for item in items]
 

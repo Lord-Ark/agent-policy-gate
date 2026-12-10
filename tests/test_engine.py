@@ -1213,6 +1213,34 @@ class EngineTestCase(unittest.TestCase):
                     ctx.exception.message,
                 )
 
+    def test_load_events_rejects_non_boolean_metadata_risk_flags(self):
+        for field_name in (
+            "requires_approval",
+            "writes_outside_workspace",
+            "accesses_secrets",
+        ):
+            with self.subTest(field_name=field_name), tempfile.TemporaryDirectory() as temp_dir:
+                trace_path = Path(temp_dir) / "trace.json"
+                trace_path.write_text(
+                    json.dumps(
+                        {
+                            "action": "execute",
+                            "tool_name": "shell",
+                            "metadata": {field_name: "true"},
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+
+                with self.assertRaises(InputLoadError) as ctx:
+                    load_events(str(trace_path))
+
+                self.assertEqual(ctx.exception.kind, "trace")
+                self.assertIn(
+                    f"Trace event metadata at index 0 field '{field_name}' must be a boolean.",
+                    ctx.exception.message,
+                )
+
     def test_load_events_rejects_non_string_text_fields(self):
         for field_name in ("timestamp", "actor", "tool_name", "action", "resource"):
             with self.subTest(field_name=field_name), tempfile.TemporaryDirectory() as temp_dir:
