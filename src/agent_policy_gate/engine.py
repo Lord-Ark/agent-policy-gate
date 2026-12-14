@@ -253,6 +253,24 @@ def load_events(path: str) -> List[Event]:
                             f"Trace event metadata at index {index} field '{field_name}' "
                             "must be a boolean.",
                         )
+            env_vars = metadata.get("env_vars")
+            if env_vars is not None:
+                if not isinstance(env_vars, (str, list, tuple, dict)):
+                    raise InputLoadError(
+                        "trace",
+                        path,
+                        f"Trace event metadata at index {index} field 'env_vars' must be a "
+                        "string, an array of strings, or an object.",
+                    )
+                if isinstance(env_vars, (list, tuple)):
+                    for item_index, value in enumerate(env_vars):
+                        if not isinstance(value, str):
+                            raise InputLoadError(
+                                "trace",
+                                path,
+                                f"Trace event metadata at index {index} field 'env_vars' entry "
+                                f"at index {item_index} must be a string.",
+                            )
     return [Event.from_dict(item) for item in items]
 
 

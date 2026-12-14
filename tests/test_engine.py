@@ -1241,6 +1241,31 @@ class EngineTestCase(unittest.TestCase):
                     ctx.exception.message,
                 )
 
+    def test_load_events_rejects_malformed_metadata_env_vars(self):
+        cases = (
+            (42, "must be a string, an array of strings, or an object."),
+            (["PATH", {"unexpected": True}], "entry at index 1 must be a string."),
+        )
+        for env_vars, expected_message in cases:
+            with self.subTest(env_vars=env_vars), tempfile.TemporaryDirectory() as temp_dir:
+                trace_path = Path(temp_dir) / "trace.json"
+                trace_path.write_text(
+                    json.dumps(
+                        {
+                            "action": "execute",
+                            "tool_name": "shell",
+                            "metadata": {"env_vars": env_vars},
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+
+                with self.assertRaises(InputLoadError) as ctx:
+                    load_events(str(trace_path))
+
+                self.assertEqual(ctx.exception.kind, "trace")
+                self.assertIn(expected_message, ctx.exception.message)
+
     def test_load_events_rejects_non_string_text_fields(self):
         for field_name in ("timestamp", "actor", "tool_name", "action", "resource"):
             with self.subTest(field_name=field_name), tempfile.TemporaryDirectory() as temp_dir:
