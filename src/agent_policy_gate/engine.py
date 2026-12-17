@@ -271,6 +271,28 @@ def load_events(path: str) -> List[Event]:
                                 f"Trace event metadata at index {index} field 'env_vars' entry "
                                 f"at index {item_index} must be a string.",
                             )
+                        if not value.strip():
+                            raise InputLoadError(
+                                "trace",
+                                path,
+                                f"Trace event metadata at index {index} field 'env_vars' entry "
+                                f"at index {item_index} must not be empty.",
+                            )
+                if isinstance(env_vars, str) and not env_vars.strip():
+                    raise InputLoadError(
+                        "trace",
+                        path,
+                        f"Trace event metadata at index {index} field 'env_vars' must not be empty.",
+                    )
+                if isinstance(env_vars, dict) and any(
+                    not str(name).strip() for name in env_vars
+                ):
+                    raise InputLoadError(
+                        "trace",
+                        path,
+                        f"Trace event metadata at index {index} field 'env_vars' object keys "
+                        "must not be empty.",
+                    )
     return [Event.from_dict(item) for item in items]
 
 

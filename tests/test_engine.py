@@ -1245,6 +1245,9 @@ class EngineTestCase(unittest.TestCase):
         cases = (
             (42, "must be a string, an array of strings, or an object."),
             (["PATH", {"unexpected": True}], "entry at index 1 must be a string."),
+            ("  ", "field 'env_vars' must not be empty."),
+            (["PATH", "  "], "entry at index 1 must not be empty."),
+            ({"": "set"}, "object keys must not be empty."),
         )
         for env_vars, expected_message in cases:
             with self.subTest(env_vars=env_vars), tempfile.TemporaryDirectory() as temp_dir:
