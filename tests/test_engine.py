@@ -619,7 +619,13 @@ class EngineTestCase(unittest.TestCase):
         self.assertEqual(result.summary.highest_risk_score, 35)
 
     def test_validate_policy_rejects_malformed_domain_urls(self):
-        for domain in ("https://[::1", "https://::1]/", "https://example.com\uff0fpath"):
+        for domain in (
+            "https://[::1",
+            "https://::1]/",
+            "https://example.com\uff0fpath",
+            "example.com:not-a-port",
+            "https://example.com:70000/path",
+        ):
             with self.subTest(domain=domain):
                 self.policy.rules[0].domains = [domain]
                 issues = validate_policy(self.policy)

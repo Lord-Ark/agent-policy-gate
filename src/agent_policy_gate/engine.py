@@ -123,6 +123,10 @@ def _normalize_domain(value: object) -> str:
         parsed = urlparse(text if "://" in text else f"//{text}")
     except ValueError:
         return ""
+    try:
+        parsed.port
+    except ValueError:
+        return ""
     if parsed.hostname:
         hostname = parsed.hostname.rstrip(".").lower()
         try:
