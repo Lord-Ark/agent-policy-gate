@@ -436,7 +436,8 @@ def _derive_risk_score(event: Event) -> int:
     metadata = event.metadata
 
     command = str(metadata.get("command", ""))
-    if "rm -rf" in command or "sudo" in command:
+    normalized_command = " ".join(command.split())
+    if "rm -rf" in normalized_command or "sudo" in command:
         score = max(score, 95)
     if metadata.get("requires_approval") is True:
         score = max(score, 65)

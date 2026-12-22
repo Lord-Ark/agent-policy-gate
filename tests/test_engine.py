@@ -564,6 +564,20 @@ class EngineTestCase(unittest.TestCase):
 
         self.assertEqual(result.summary.highest_risk_score, 95)
 
+    def test_destructive_command_with_irregular_whitespace_increases_risk_score(self):
+        for command in ("rm  -rf ./cache", "rm\t-rf ./cache"):
+            with self.subTest(command=command):
+                event = Event.from_dict(
+                    {
+                        "action": "execute",
+                        "metadata": {"command": command},
+                    }
+                )
+
+                result = evaluate_trace(self.policy, [event])
+
+                self.assertEqual(result.summary.highest_risk_score, 95)
+
     def test_dotted_file_path_does_not_receive_external_egress_risk(self):
         events = [
             Event.from_dict(
