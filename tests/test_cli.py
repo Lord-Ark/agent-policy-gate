@@ -146,6 +146,27 @@ class CLITestCase(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("Unable to write output file", stderr.getvalue())
 
+    def test_report_encoding_failure_preserves_existing_output(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            policy_path = Path(tmp_dir) / "policy.json"
+            policy = json.loads(Path("examples/policy.json").read_text(encoding="utf-8"))
+            policy["name"] = "\ud800"
+            policy_path.write_text(json.dumps(policy), encoding="utf-8")
+            output_path = Path(tmp_dir) / "report.html"
+            output_path.write_text("previous report", encoding="utf-8")
+            argv = [
+                "apg", "evaluate", "--policy", str(policy_path),
+                "--trace", "examples/trace.json", "--format", "html",
+                "--output", str(output_path),
+            ]
+            stderr = StringIO()
+            with patch("sys.argv", argv), patch("sys.stderr", stderr):
+                code = main()
+
+            self.assertEqual(code, 1)
+            self.assertIn("Unable to write output file", stderr.getvalue())
+            self.assertEqual(output_path.read_text(encoding="utf-8"), "previous report")
+
     def test_evaluate_output_dash_writes_to_stdout(self):
         import sys
         from io import StringIO

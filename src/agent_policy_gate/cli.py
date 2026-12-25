@@ -104,8 +104,13 @@ def _write_output(output: Optional[str], content: str) -> None:
     if output and output != "-":
         output_path = Path(output)
         try:
+            encoded_content = content.encode("utf-8")
             output_path.parent.mkdir(parents=True, exist_ok=True)
-            output_path.write_text(content, encoding="utf-8")
+            output_path.write_bytes(encoded_content)
+        except UnicodeEncodeError as exc:
+            raise OutputWriteError(
+                f"Unable to write output file '{output_path}': report contains invalid Unicode."
+            ) from exc
         except OSError as exc:
             raise OutputWriteError(
                 f"Unable to write output file '{output_path}': {exc.strerror or exc}."
