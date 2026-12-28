@@ -325,6 +325,12 @@ def _load_json_file(path: str, *, kind: str) -> Any:
             path,
             f"Invalid JSON in {source_label} at line {exc.lineno}, column {exc.colno}: {exc.msg}.",
         ) from exc
+    except RecursionError as exc:
+        raise InputLoadError(
+            kind,
+            path,
+            f"Invalid JSON in {source_label}: nesting is too deep.",
+        ) from exc
 
 
 def _strip_utf8_bom(raw: str) -> str:

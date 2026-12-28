@@ -31,6 +31,22 @@ class CLITestCase(unittest.TestCase):
                     self.assertEqual(issue["path"], kind)
                     self.assertEqual(issue["message"], f"Invalid text encoding in {kind} file; expected UTF-8.")
 
+    def test_validate_command_reports_excessive_json_nesting(self):
+        arguments = ["apg", "validate", "--policy", "-", "--format", "json"]
+        nested_json = "[" * 10000 + "0" + "]" * 10000
+        stdout = StringIO()
+        with (
+            patch("sys.argv", arguments),
+            patch("sys.stdin", StringIO(nested_json)),
+            patch("sys.stdout", stdout),
+        ):
+            code = main()
+
+        self.assertEqual(code, 1)
+        issue = json.loads(stdout.getvalue())["issues"][0]
+        self.assertEqual(issue["path"], "policy")
+        self.assertIn("nesting is too deep", issue["message"])
+
     def test_validate_command_reports_invalid_policy_json(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             bad_policy = Path(tmp_dir) / "bad-policy.json"
