@@ -116,7 +116,12 @@ def _write_output(output: Optional[str], content: str) -> None:
                 f"Unable to write output file '{output_path}': {exc.strerror or exc}."
             ) from exc
     else:
-        print(content)
+        try:
+            print(content)
+        except UnicodeEncodeError as exc:
+            raise OutputWriteError(
+                "Unable to write output to stdout: its encoding cannot represent the report."
+            ) from exc
 
 
 def _should_fail(result, fail_on: Optional[str], risk_threshold: Optional[int]) -> bool:

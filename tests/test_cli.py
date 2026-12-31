@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import json
-from io import StringIO
+from io import BytesIO, StringIO, TextIOWrapper
 from unittest.mock import patch
 
 from agent_policy_gate.cli import main
@@ -182,6 +182,26 @@ class CLITestCase(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("Unable to write output file", stderr.getvalue())
             self.assertEqual(output_path.read_text(encoding="utf-8"), "previous report")
+
+    def test_report_stdout_encoding_failure_returns_error(self):
+        policy = json.loads(Path("examples/policy.json").read_text(encoding="utf-8"))
+        policy["name"] = "Café policy"
+        argv = [
+            "apg", "evaluate", "--policy", "-",
+            "--trace", "examples/trace.json", "--format", "html",
+        ]
+        stderr = StringIO()
+        with TextIOWrapper(BytesIO(), encoding="ascii") as stdout:
+            with (
+                patch("sys.argv", argv),
+                patch("sys.stdin", StringIO(json.dumps(policy))),
+                patch("sys.stdout", stdout),
+                patch("sys.stderr", stderr),
+            ):
+                code = main()
+
+        self.assertEqual(code, 1)
+        self.assertIn("Unable to write output to stdout", stderr.getvalue())
 
     def test_evaluate_output_dash_writes_to_stdout(self):
         import sys
